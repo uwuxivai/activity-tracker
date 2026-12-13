@@ -10,7 +10,7 @@
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, shapes.multipart, shapes.geometric, fit, backgrounds, calc}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, shapes.multipart, fit, backgrounds, calc}
 \usepackage{xurl}
 \usepackage[hidelinks, unicode]{hyperref}
 
@@ -354,61 +354,85 @@ Linux (Wayland / Hyprland, Sway) & IPC \texttt{hyprctl activewindow -j} / \textt
 
 \begin{figure}[H]
 \centering
+\begin{singlespacing}
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  font=\sffamily\small,
-  box/.style={draw=black!75, rounded corners=4pt, minimum width=3.4cm, minimum height=0.95cm, align=center, fill=#1, line width=0.7pt},
-  layer/.style={draw=black!50, dashed, rounded corners=6pt, inner sep=9pt, fill=#1},
-  arr/.style={-{Latex[length=2.4mm]}, thick, draw=black!80}
+  font=\sffamily\fontsize{9}{11}\selectfont,
+  box/.style={
+    draw=black!75,
+    rounded corners=4pt,
+    align=center,
+    line width=0.7pt,
+    inner sep=5pt,
+    fill=#1
+  },
+  layer/.style={
+    draw=black!45,
+    dashed,
+    rounded corners=6pt,
+    inner sep=7pt,
+    fill=#1
+  },
+  ltitle/.style={
+    font=\sffamily\fontsize{8.5}{10}\selectfont\bfseries,
+    anchor=west,
+    inner sep=1pt
+  },
+  arr/.style={-{Latex[length=2.3mm]}, thick, draw=black!80}
 ]
-  % Слой UI (QML)
-  \node[box=blue!10] (dash) {DashboardView\\(KPI, графики)};
-  \node[box=blue!10, right=0.5cm of dash] (time) {TimelineView\\(лента 24 ч)};
-  \node[box=blue!10, right=0.5cm of time] (rules) {RulesView\\(правила АПК)};
-  \node[box=blue!10, right=0.5cm of rules] (sett) {SettingsView\\(экспорт, трей)};
+  \node[ltitle] (l1_title) at (-7.6, 12.15) {Слой представления (View — Qt Quick / QML)};
+  \node[box=blue!10, minimum width=3.5cm, text width=3.2cm, minimum height=1.1cm] (dash) at (-5.85, 11.1) {\textbf{DashboardView}\\KPI, диаграммы};
+  \node[box=blue!10, minimum width=3.5cm, text width=3.2cm, minimum height=1.1cm] (time) at (-1.95, 11.1) {\textbf{TimelineView}\\Лента 24 ч};
+  \node[box=blue!10, minimum width=3.5cm, text width=3.2cm, minimum height=1.1cm] (rules) at (1.95, 11.1) {\textbf{RulesView}\\Правила АПК};
+  \node[box=blue!10, minimum width=3.5cm, text width=3.2cm, minimum height=1.1cm] (sett) at (5.85, 11.1) {\textbf{SettingsView}\\Экспорт, трей, БД};
 
-  % Слой ViewModels
-  \node[box=cyan!12, below=1.15cm of dash, xshift=1.95cm, minimum width=6.6cm] (dvm) {DashboardVM + AppsListModel (\texttt{QAbstractListModel})};
-  \node[box=cyan!12, right=0.6cm of dvm, minimum width=6.6cm] (rvm) {RulesVM + SettingsVM (\texttt{QObject}, сигналы/слоты)};
+  \node[ltitle] (l2_title) at (-7.6, 9.25) {Слой моделей представления (ViewModel — PySide6)};
+  \node[box=cyan!12, minimum width=7.2cm, text width=6.8cm, minimum height=1.1cm] (dvm) at (-3.9, 8.2) {\textbf{DashboardVM} и \textbf{AppsListModel}\\Агрегация метрик, \texttt{QAbstractListModel}};
+  \node[box=cyan!12, minimum width=7.2cm, text width=6.8cm, minimum height=1.1cm] (rvm) at (3.9, 8.2) {\textbf{RulesVM} и \textbf{SettingsVM}\\CRUD правил АПК, экспорт CSV/JSON, сброс БД};
 
-  % Слой Core
-  \node[box=green!10, below=1.15cm of dvm, xshift=-0.8cm, minimum width=4.4cm] (db) {ActivityDatabase (SQLite WAL)\\heartbeat-склейка, SQL};
-  \node[box=green!10, right=0.55cm of db, minimum width=4.2cm] (cat) {ActivityCategorizer\\подстроки + Regex};
-  \node[box=green!10, right=0.55cm of cat, minimum width=4.6cm] (trk) {TrackerService (\texttt{QThread})\\опрос, AFK, фильтрация};
+  \node[ltitle] (l3_title) at (-7.6, 6.25) {Слой бизнес-логики и хранения (Core / Model — Python)};
+  \node[box=green!10, minimum width=4.6cm, text width=4.3cm, minimum height=1.25cm] (db) at (-5.3, 5.1) {\textbf{ActivityDatabase}\\SQLite (WAL), heartbeat-склейка, SQL};
+  \node[box=green!10, minimum width=4.6cm, text width=4.3cm, minimum height=1.25cm] (cat) at (0.0, 5.1) {\textbf{Categorizer}\\Приоритетные правила (подстроки и Regex)};
+  \node[box=green!10, minimum width=4.6cm, text width=4.3cm, minimum height=1.25cm] (trk) at (5.3, 5.1) {\textbf{TrackerService} (\texttt{QThread})\\Опрос ОС, AFK, фильтр своего окна};
 
-  % Слой Platform Adapters
-  \node[box=orange!12, below=1.15cm of cat, minimum width=8.4cm] (fac) {Factory + \texttt{BasePlatformAdapter} (единый контракт)};
-  \node[box=yellow!16, below=0.95cm of fac, xshift=-4.6cm, minimum width=4.0cm] (win) {WindowsPlatformAdapter\\WinAPI + \texttt{psutil}};
-  \node[box=yellow!16, below=0.95cm of fac, minimum width=4.0cm] (x11) {LinuxX11Adapter\\EWMH + \texttt{libXss}};
-  \node[box=yellow!16, below=0.95cm of fac, xshift=4.6cm, minimum width=4.4cm] (way) {LinuxWaylandAdapter\\KWin D-Bus / Hyprland / Sway};
+  \node[ltitle] (l4_title) at (-7.6, 3.15) {Слой платформенных адаптеров (ОС)};
+  \node[box=orange!14, minimum width=9.6cm, text width=9.2cm, minimum height=0.95cm] (fac) at (0.0, 2.2) {\textbf{Фабрика} \texttt{create\_platform\_adapter()} и \texttt{BasePlatformAdapter}};
+  \node[box=yellow!16, minimum width=4.6cm, text width=4.3cm, minimum height=1.2cm] (win) at (-5.3, 0.2) {\textbf{WindowsPlatformAdapter}\\WinAPI (\texttt{user32.dll}) + \texttt{psutil}};
+  \node[box=yellow!16, minimum width=4.6cm, text width=4.3cm, minimum height=1.2cm] (x11) at (0.0, 0.2) {\textbf{LinuxX11Adapter}\\EWMH (\texttt{Xlib}) + \texttt{libXss}};
+  \node[box=yellow!16, minimum width=4.6cm, text width=4.3cm, minimum height=1.2cm] (way) at (5.3, 0.2) {\textbf{LinuxWaylandAdapter}\\KWin (D-Bus) / Hyprland / Sway};
 
-  % Рамки слоёв
   \begin{scope}[on background layer]
-    \node[layer=blue!3, fit=(dash)(sett), label={[anchor=north west, font=\sffamily\footnotesize\bfseries]north west:View (Qt Quick / QML)}] {};
-    \node[layer=cyan!4, fit=(dvm)(rvm), label={[anchor=north west, font=\sffamily\footnotesize\bfseries]north west:ViewModel (PySide6)}] {};
-    \node[layer=green!3, fit=(db)(trk), label={[anchor=north west, font=\sffamily\footnotesize\bfseries]north west:Core / Model (Python)}] {};
-    \node[layer=orange!4, fit=(fac)(win)(way), label={[anchor=north west, font=\sffamily\footnotesize\bfseries]north west:Platform Adapters (ОС)}] {};
+    \node[layer=blue!3, fit=(l1_title)(dash)(sett)] {};
+    \node[layer=cyan!4, fit=(l2_title)(dvm)(rvm)] {};
+    \node[layer=green!3, fit=(l3_title)(db)(trk)] {};
+    \node[layer=orange!4, fit=(l4_title)(fac)(win)(way)] {};
   \end{scope}
 
-  % Связи
-  \draw[arr] (dash.south) -- (dvm.north -| dash.south);
-  \draw[arr] (time.south) -- (dvm.north -| time.south);
-  \draw[arr] (rules.south) -- (rvm.north -| rules.south);
-  \draw[arr] (sett.south) -- (rvm.north -| sett.south);
+  \coordinate (x_r_db1) at (0.6, 0);
+  \coordinate (x_r_db2) at (-3.8, 0);
+  \coordinate (x_r_cat) at (1.6, 0);
 
-  \draw[arr] (dvm.south) -- (db.north -| dvm.south);
-  \draw[arr] (rvm.south -| cat.north) -- (cat.north);
-  \draw[arr] (rvm.south -| trk.north) -- (trk.north);
+  \draw[arr] (dash.south) -- (dash.south |- dvm.north);
+  \draw[arr] (time.south) -- (time.south |- dvm.north);
+  \draw[arr] (rules.south) -- (rules.south |- rvm.north);
+  \draw[arr] (sett.south) -- (sett.south |- rvm.north);
+
+  \draw[arr] (db.north |- dvm.south) -- (db.north);
+  \draw[arr] (x_r_db1 |- rvm.south) -- ++(0,-0.62) -| (x_r_db2 |- db.north);
+  \draw[arr] (x_r_cat |- rvm.south) -- (x_r_cat |- cat.north);
+  \draw[arr] (trk.north |- rvm.south) -- (trk.north);
+
   \draw[arr] (trk.west) -- (cat.east);
   \draw[arr] (cat.west) -- (db.east);
-  \draw[arr] (trk.south) |- (fac.east);
+  \draw[arr] (trk.south) -- ++(0,-0.62) -| (fac.north);
 
   \draw[arr] (fac.south) -- (x11.north);
-  \draw[arr] (fac.south) -| (win.north);
-  \draw[arr] (fac.south) -| (way.north);
+  \draw[arr] (fac.south) -- ++(0,-0.45) -| (win.north);
+  \draw[arr] (fac.south) -- ++(0,-0.45) -| (way.north);
 \end{tikzpicture}%
 }
-\caption{Многослойная архитектура приложения Activity Tracker}
+\end{singlespacing}
+\caption{Многослойная архитектура кроссплатформенного приложения}
 \label{fig:architecture}
 \end{figure}
 
@@ -432,28 +456,57 @@ Linux (Wayland / Hyprland, Sway) & IPC \texttt{hyprctl activewindow -j} / \textt
 
 \begin{figure}[H]
 \centering
+\begin{singlespacing}
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  comp/.style={draw=black!80, rounded corners=4pt, minimum width=3.5cm, minimum height=1.0cm, align=center, fill=#1, line width=0.75pt},
+  font=\sffamily\fontsize{9}{11}\selectfont,
+  actor/.style={
+    draw=black!80,
+    rounded corners=4pt,
+    fill=#1,
+    minimum width=4.3cm,
+    text width=4.0cm,
+    minimum height=1.35cm,
+    align=center,
+    line width=0.75pt
+  },
+  note/.style={
+    draw=orange!70!black,
+    rounded corners=3pt,
+    fill=yellow!16,
+    minimum width=4.1cm,
+    text width=3.8cm,
+    align=center,
+    inner sep=4pt,
+    line width=0.65pt
+  },
   arr/.style={-{Latex[length=2.3mm]}, thick, draw=black!85},
-  darr/.style={-{Latex[length=2.3mm]}, thick, dashed, draw=blue!70!black}
+  darr/.style={-{Latex[length=2.3mm]}, thick, dashed, draw=black!70}
 ]
-  \node[comp=green!12] (adapter) {\textbf{LinuxWaylandAdapter}\\(инициализация / \texttt{close()})};
-  \node[comp=orange!14, right=2.1cm of adapter] (dbus) {\textbf{Сессионная шина D-Bus}\\\texttt{org.kde.KWin /Scripting}\\и \texttt{ru.coursework.ActivityTracker}};
-  \node[comp=blue!12, right=2.1cm of dbus] (kwin) {\textbf{Композитор KWin}\\(временный JS-скрипт\\внутри процесса KWin)};
-  \node[comp=cyan!14, below=1.45cm of adapter] (recv) {\textbf{\_KWinDBusReceiver}\\(\texttt{QObject}, слот \texttt{onWindowChanged})};
-  \node[comp=yellow!16, right=2.1cm of recv] (ps) {\textbf{\texttt{psutil.Process(pid)}}\\разрешение \texttt{app\_name}, \texttt{exe}};
-  \node[comp=green!8, right=2.1cm of ps] (cache) {\textbf{Кэш \texttt{latest\_window}}\\(читается по \texttt{get\_active\_window()})};
+  \node[actor=cyan!12] (adp) at (-5.2, 4.1) {\textbf{LinuxWaylandAdapter}\\PySide6 (\texttt{QtDBus})\\Кэш \texttt{WindowInfo}};
+  \node[actor=green!10, minimum width=3.8cm, text width=3.5cm] (dbus) at (0.0, 4.1) {\textbf{Шина D-Bus}\\\texttt{org.kde.kwin.Scripting}\\Сессионный брокер};
+  \node[actor=orange!14] (kwin) at (5.2, 4.1) {\textbf{Композитор KWin}\\KDE Plasma 5 / 6\\Временный JS-скрипт};
 
-  \draw[arr] (adapter.east) -- node[above, align=center]{\scriptsize 1. \texttt{registerService}\\ \scriptsize + \texttt{loadScript} / \texttt{run}} (dbus.west);
-  \draw[arr] (dbus.east) -- node[above, align=center]{\scriptsize 2. Загрузка JS\\ \scriptsize и подписка} (kwin.west);
-  \draw[darr] (kwin.south) |- node[pos=0.75, above, align=center]{\scriptsize 3. Событие \texttt{windowActivated} $\rightarrow$ \texttt{callDBus(cls, caption, pid)}} (dbus.south -| kwin.south) -- (dbus.south) |- (recv.east);
-  \draw[arr] (recv.east) -- node[below]{\scriptsize 4. Обогащение по PID} (ps.west);
-  \draw[arr] (ps.east) -- node[below]{\scriptsize 5. Обновление \texttt{WindowInfo}} (cache.west);
+  \draw[dashed, gray!70, thick] (-5.2, 3.42) -- (-5.2, -3.0);
+  \draw[dashed, gray!70, thick] (0.0, 3.42) -- (0.0, -3.0);
+  \draw[dashed, gray!70, thick] (5.2, 3.42) -- (5.2, -3.0);
+
+  \draw[arr] (-5.2, 2.55) -- node[above=2pt]{1. Регистрация сервиса} node[below=2pt, font=\sffamily\fontsize{8}{9.5}\selectfont]{\texttt{ru.coursework.ActivityTracker}} (0.0, 2.55);
+
+  \draw[arr] (-5.2, 1.30) -- node[above=2pt]{2. \texttt{loadScript()} + \texttt{start()}} (0.0, 1.30);
+  \draw[arr] (0.0, 1.30) -- node[above=2pt]{Загрузка JS-скрипта} (5.2, 1.30);
+
+  \node[note] at (5.2, 0.15) {\textbf{3. Смена активного окна}\\Подписка \texttt{windowActivated}};
+
+  \draw[arr] (5.2, -1.10) -- node[above=2pt]{4. \texttt{callDBus(class, title, pid)}} (0.0, -1.10);
+  \draw[arr] (0.0, -1.10) -- node[above=2pt]{Вызов \texttt{onWindowChanged}} (-5.2, -1.10);
+
+  \draw[darr] (-5.2, -2.30) -- node[above=2pt]{5. \texttt{unloadScript()} при выходе} (0.0, -2.30);
+  \draw[darr] (0.0, -2.30) -- node[above=2pt]{Остановка и очистка} (5.2, -2.30);
 \end{tikzpicture}%
 }
-\caption{Архитектура событийного моста KWin Scripting $\leftrightarrow$ D-Bus под Wayland}
+\end{singlespacing}
+\caption{Схема событийного взаимодействия \texttt{LinuxWaylandAdapter} с композитором KWin через D-Bus}
 \label{fig:kwin_bridge}
 \end{figure}
 
@@ -474,22 +527,25 @@ Linux (Wayland / Hyprland, Sway) & IPC \texttt{hyprctl activewindow -j} / \textt
 
 \begin{figure}[H]
 \centering
-\resizebox{\textwidth}{!}{%
+\begin{singlespacing}
+\resizebox{0.96\textwidth}{!}{%
 \begin{tikzpicture}[
-  font=\sffamily\footnotesize,
+  font=\sffamily\fontsize{9}{11.5}\selectfont,
   entity/.style={
     rectangle split,
     rectangle split parts=2,
+    rectangle split part align={center, left},
+    rectangle split part fill={blue!12, white},
     draw=black!80,
     rounded corners=3pt,
     line width=0.8pt,
-    align=left,
-    rectangle split part fill={blue!12, white},
-    minimum width=4.4cm
+    inner sep=6pt,
+    minimum width=6.4cm,
+    text width=6.0cm
   },
   rel/.style={-{Latex[length=2.4mm]}, thick, draw=black!80}
 ]
-  \node[entity] (cat) {
+  \node[entity] (cat) at (-4.3, 3.2) {
     \textbf{categories}
     \nodepart{second}
     \textbf{PK} \texttt{id} : INTEGER\\
@@ -498,40 +554,41 @@ Linux (Wayland / Hyprland, Sway) & IPC \texttt{hyprctl activewindow -j} / \textt
     \texttt{productivity} : INTEGER (-1, 0, 1)
   };
 
-  \node[entity, right=1.6cm of cat] (rules) {
+  \node[entity] (rules) at (4.3, 3.2) {
     \textbf{rules}
     \nodepart{second}
     \textbf{PK} \texttt{id} : INTEGER\\
     \texttt{pattern} : TEXT\\
     \texttt{match\_field} : TEXT (app / title)\\
     \texttt{is\_regex} : INTEGER (0 / 1)\\
-    \texttt{priority} : INTEGER \quad (IDX)\\
+    \texttt{priority} : INTEGER\\
     \textbf{FK} \texttt{category\_id} : INTEGER
   };
 
-  \node[entity, below=1.4cm of cat, xshift=1.4cm, minimum width=5.6cm] (events) {
+  \node[entity] (events) at (-4.3, -2.1) {
     \textbf{activity\_events}
     \nodepart{second}
     \textbf{PK} \texttt{id} : INTEGER\\
     \texttt{app\_name} : TEXT\\
     \texttt{window\_title} : TEXT\\
-    \texttt{start\_ts} : REAL \quad (IDX)\\
-    \texttt{end\_ts} : REAL \quad (IDX)\\
-    \texttt{is\_afk} : INTEGER (0 / 1) \quad (IDX)\\
-    \textbf{FK} \texttt{category\_id} : INTEGER
+    \texttt{start\_ts} : REAL \hfill (IDX)\\
+    \texttt{end\_ts} : REAL \hfill (IDX)\\
+    \texttt{is\_afk} : INTEGER (0 / 1)\\
+    \textbf{FK} \texttt{category\_id} : INTEGER \hfill (IDX)
   };
 
-  \node[entity, right=1.2cm of events, minimum width=3.8cm] (sett) {
+  \node[entity] (settings) at (4.3, -2.1) {
     \textbf{settings}
     \nodepart{second}
     \textbf{PK} \texttt{key} : TEXT\\
     \texttt{value} : TEXT
   };
 
-  \draw[rel] (rules.west) -- node[above, font=\sffamily\scriptsize]{$N : 1$ (CASCADE)} (cat.east);
-  \draw[rel] (events.north -| cat.south) -- node[left, font=\sffamily\scriptsize]{$N : 1$ (SET NULL)} (cat.south);
+  \draw[rel] (cat.east) -- node[above=3pt]{\textbf{1 : N}} node[below=3pt, font=\sffamily\fontsize{8}{9.5}\selectfont]{\texttt{category\_id}} (rules.west);
+  \draw[rel] (cat.south) -- node[right=5pt]{\textbf{1 : N} (\texttt{category\_id})} (events.north);
 \end{tikzpicture}%
 }
+\end{singlespacing}
 \caption{ER-диаграмма реляционной базы данных SQLite}
 \label{fig:er_diagram}
 \end{figure}
@@ -563,41 +620,79 @@ Linux (Wayland / Hyprland, Sway) & IPC \texttt{hyprctl activewindow -j} / \textt
 
 \begin{figure}[H]
 \centering
+\begin{singlespacing}
 \resizebox{0.92\textwidth}{!}{%
 \begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  node distance=0.65cm and 1.1cm,
-  term/.style={draw=black!80, rounded corners=12pt, minimum width=3.6cm, minimum height=0.75cm, align=center, fill=blue!10},
-  proc/.style={draw=black!80, rounded corners=2pt, minimum width=4.6cm, minimum height=0.75cm, align=center, fill=green!8},
-  dec/.style={draw=black!80, diamond, aspect=2.6, inner sep=2pt, align=center, fill=yellow!16},
-  arr/.style={-{Latex[length=2.2mm]}, thick, draw=black!85}
+  font=\sffamily\fontsize{9}{11}\selectfont,
+  term/.style={
+    draw=black!80,
+    rounded corners=11pt,
+    fill=blue!10,
+    minimum width=6.2cm,
+    minimum height=0.85cm,
+    align=center,
+    inner sep=5pt,
+    line width=0.75pt
+  },
+  proc/.style={
+    draw=black!80,
+    rounded corners=3pt,
+    fill=green!10,
+    minimum width=6.6cm,
+    minimum height=0.95cm,
+    align=center,
+    inner sep=5pt,
+    line width=0.75pt
+  },
+  ret/.style={
+    draw=black!80,
+    rounded corners=11pt,
+    fill=orange!14,
+    minimum width=3.5cm,
+    minimum height=0.95cm,
+    align=center,
+    inner sep=5pt,
+    line width=0.75pt
+  },
+  dec/.style={
+    diamond,
+    aspect=2.6,
+    draw=black!80,
+    fill=yellow!16,
+    align=center,
+    inner sep=2pt,
+    line width=0.75pt
+  },
+  arr/.style={-{Latex[length=2.3mm]}, thick, draw=black!80}
 ]
-  \node[term] (start) {Вход: \texttt{app\_name}, \texttt{window\_title}};
-  \node[proc, below=of start] (snap) {Снять потокобезопасный снимок \texttt{\_compiled}\\под \texttt{RLock}; подготовить \texttt{app\_lower}, \texttt{title\_lower}};
-  \node[dec, below=of snap] (loop) {Есть следующее правило $r_i$?};
-  \node[proc, below=of loop] (field) {Выбрать целевую строку по \texttt{match\_field}\\(\texttt{app\_name} или \texttt{window\_title})};
-  \node[dec, below=of field] (isre) {\texttt{r\_i.regex != None}?};
-  \node[proc, left=1.2cm of isre] (rematch) {Проверка регулярным выражением\\\texttt{r\_i.regex.search(target)}};
-  \node[proc, right=1.2cm of isre] (submatch) {Проверка вхождения подстроки\\\texttt{r\_i.needle\_lower in target\_lower}};
-  \node[dec, below=1.15cm of isre] (hit) {Совпадение найдено?};
-  \node[term, fill=green!16, below=of hit] (retcat) {Вернуть \texttt{r\_i.category\_id}};
-  \node[term, fill=orange!14, right=3.8cm of loop] (retnone) {Вернуть \texttt{None}\\(«Без категории»)};
+  \node[term] (start) at (0, 10.6) {Вход: (\texttt{app\_name}, \texttt{window\_title}, \texttt{is\_afk})};
+  \node[dec, text width=2.8cm] (d_afk) at (0, 8.7) {\texttt{is\_afk == 1}?};
+  \node[ret] (ret_afk) at (5.4, 8.7) {Категория:\\«Простой (AFK)»};
 
-  \draw[arr] (start) -- (snap);
-  \draw[arr] (snap) -- (loop);
-  \draw[arr] (loop) -- node[right]{\scriptsize Да} (field);
-  \draw[arr] (loop) -- node[above]{\scriptsize Нет} (retnone);
-  \draw[arr] (field) -- (isre);
-  \draw[arr] (isre) -- node[above]{\scriptsize Да} (rematch);
-  \draw[arr] (isre) -- node[above]{\scriptsize Нет} (submatch);
-  \draw[arr] (rematch.south) |- (hit.west);
-  \draw[arr] (submatch.south) |- (hit.east);
-  \draw[arr] (hit) -- node[right]{\scriptsize Да} (retcat);
-  \draw[arr] (hit.west) -- ++(-4.3,0) |- node[pos=0.25, left]{\scriptsize Нет (следующее $r_{i+1}$)} (loop.west);
+  \node[proc] (prep) at (0, 6.6) {Приведение строк к нижнему регистру;\\выборка правил (по убыванию \texttt{priority})};
+
+  \node[dec, text width=3.2cm] (loop) at (0, 4.5) {Есть следующее\\правило $r_j$?};
+  \node[ret] (ret_def) at (5.4, 4.5) {Категория:\\«Без категории»};
+
+  \node[proc] (field) at (0, 2.3) {Выбор поля сопоставления $s$:\\\texttt{app\_name} или \texttt{window\_title}};
+
+  \node[dec, text width=3.5cm] (match) at (0, 0.1) {Совпадение\\(Regex / подстрока)?};
+  \node[term, fill=orange!14, minimum width=5.2cm] (ret_cat) at (0, -2.0) {Возврат \texttt{r\_j.category\_id}};
+
+  \draw[arr] (start) -- (d_afk);
+  \draw[arr] (d_afk.east) -- node[above=2pt]{Да} (ret_afk.west);
+  \draw[arr] (d_afk.south) -- node[right=4pt]{Нет} (prep.north);
+  \draw[arr] (prep) -- (loop);
+  \draw[arr] (loop.east) -- node[above=2pt]{Нет} (ret_def.west);
+  \draw[arr] (loop.south) -- node[right=4pt]{Да} (field.north);
+  \draw[arr] (field) -- (match);
+  \draw[arr] (match.south) -- node[right=4pt]{Да} (ret_cat.north);
+  \draw[arr] (match.west) -- node[above=2pt]{Нет} (-5.0, 0.1) |- (loop.west);
 \end{tikzpicture}%
 }
-\caption{Блок-схема алгоритма приоритетной классификации событий}
-\label{fig:cat_algo}
+\end{singlespacing}
+\caption{Блок-схема алгоритма приоритетной категоризации событий}
+\label{fig:categorizer_flow}
 \end{figure}
 
 При первичной инициализации базы данных автоматически формируется отраслевой справочник категорий и правил, охватывающий исполняемые файлы Windows и Linux, а также заголовки веб-порталов АПК (таблица~\ref{tab:apk_presets}). Выделение правил с более высоким приоритетом по полю \texttt{window\_title} позволяет однозначно различать работу в ФГИС «Зерно» или «АгроСигнал» и просмотр развлекательных сайтов внутри одного и того же браузера.
@@ -634,72 +729,67 @@ Linux (Wayland / Hyprland, Sway) & IPC \texttt{hyprctl activewindow -j} / \textt
 
 \begin{figure}[H]
 \centering
+\begin{singlespacing}
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  font=\sffamily\scriptsize,
-  actor/.style={draw=black!80, rounded corners=3pt, minimum width=2.25cm, minimum height=0.85cm, align=center, fill=#1, line width=0.7pt},
-  lifeline/.style={dashed, draw=black!55, line width=0.6pt},
-  msg/.style={-{Latex[length=2.1mm]}, thick, draw=black!85},
-  ret/.style={-{Latex[length=2.1mm]}, thick, dashed, draw=blue!70!black},
-  grp/.style={draw=black!45, dashed, rounded corners=4pt, fill=#1}
+  font=\sffamily\fontsize{9}{11}\selectfont,
+  actor/.style={
+    draw=black!80,
+    rounded corners=4pt,
+    fill=#1,
+    minimum width=3.3cm,
+    text width=3.0cm,
+    minimum height=1.05cm,
+    align=center,
+    line width=0.75pt
+  },
+  note/.style={
+    draw=green!55!black,
+    rounded corners=3pt,
+    fill=green!10,
+    minimum width=3.3cm,
+    text width=3.1cm,
+    align=center,
+    inner sep=4pt,
+    line width=0.65pt
+  },
+  arr/.style={-{Latex[length=2.2mm]}, thick, draw=black!85},
+  darr/.style={-{Latex[length=2.2mm]}, thick, dashed, draw=black!75}
 ]
-  % Участники (Lifelines)
-  \node[actor=blue!12] (qml) {\textbf{QML View}\\(Main Thread)};
-  \node[actor=cyan!14, right=0.55cm of qml] (vm) {\textbf{DashboardVM /}\\ \textbf{RulesVM}};
-  \node[actor=green!12, right=0.55cm of vm] (db) {\textbf{ActivityDatabase}\\(SQLite WAL)};
-  \node[actor=green!16, right=0.55cm of db] (trk) {\textbf{TrackerWorker}\\(\texttt{QThread})};
-  \node[actor=yellow!16, right=0.55cm of trk] (cat) {\textbf{Activity-}\\ \textbf{Categorizer}};
-  \node[actor=orange!14, right=0.55cm of cat] (os) {\textbf{Platform-}\\ \textbf{Adapter (ОС)}};
+  \node[actor=blue!10] (ui) at (-6.0, 10.6) {\textbf{QML View}\\Интерфейс};
+  \node[actor=cyan!12] (vm) at (-2.0, 10.6) {\textbf{ViewModels}\\Dashboard / Rules};
+  \node[actor=green!10] (core) at (2.0, 10.6) {\textbf{Core / Tracker}\\QThread + Rules};
+  \node[actor=orange!14] (db) at (6.0, 10.6) {\textbf{SQLite (WAL)}\\Хранилище};
 
-  % Линии жизни
-  \foreach \n in {qml, vm, db, trk, cat, os} {
-    \draw[lifeline] (\n.south) -- ++(0,-10.2);
-  }
-
-  % Фоновые рамки фаз
   \begin{scope}[on background layer]
-    \node[grp=blue!3, fit={($(qml.south)+(-1.0,-0.25)$) ($(os.south)+(1.0,-5.9)$)}, label={[anchor=north west, font=\sffamily\scriptsize\bfseries]north west:Контур 1: Периодический цикл мониторинга (1 с) и обновление дашборда (5 с)}] {};
-    \node[grp=green!3, fit={($(qml.south)+(-1.0,-6.25)$) ($(os.south)+(1.0,-9.85)$)}, label={[anchor=north west, font=\sffamily\scriptsize\bfseries]north west:Контур 2: Редактирование правил АПК пользователем и пересчёт истории}] {};
+    \draw[dashed, black!45, rounded corners=5pt, fill=blue!3] (-7.7, 4.0) rectangle (7.7, 9.55);
+    \draw[dashed, black!45, rounded corners=5pt, fill=orange!4] (-7.7, -0.85) rectangle (7.7, 3.6);
   \end{scope}
 
-  % Контур 1: тик таймера
-  \coordinate (y1) at ($(trk.south)+(0,-0.9)$);
-  \draw[msg] (y1) -- node[above]{\texttt{get\_idle\_seconds()}, \texttt{get\_active\_window()}} (y1 -| os);
+  \draw[dashed, gray!70, thick] (-6.0, 10.07) -- (-6.0, -1.15);
+  \draw[dashed, gray!70, thick] (-2.0, 10.07) -- (-2.0, -1.15);
+  \draw[dashed, gray!70, thick] (2.0, 10.07) -- (2.0, -1.15);
+  \draw[dashed, gray!70, thick] (6.0, 10.07) -- (6.0, -1.15);
 
-  \coordinate (y2) at ($(trk.south)+(0,-1.65)$);
-  \draw[ret] (y2 -| os) -- node[above]{\texttt{WindowInfo}, \texttt{idle\_sec}} (y2);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont\bfseries] at (-7.45, 9.2) {Контур 1: Фоновый мониторинг (по таймеру \texttt{QTimer})};
 
-  \coordinate (y3) at ($(trk.south)+(0,-2.4)$);
-  \draw[msg] (y3) -- node[above]{\texttt{classify(app, title)}} (y3 -| cat);
+  \node[note] at (2.0, 8.25) {1. Опрос адаптера ОС\\и категоризация};
+  \draw[arr] (2.0, 7.15) -- node[above=2pt]{2. \texttt{record\_heartbeat()}} (6.0, 7.15);
+  \draw[arr] (2.0, 6.25) -- node[above=2pt]{3. \texttt{activityUpdated}} (-2.0, 6.25);
+  \draw[arr] (-2.0, 5.35) -- node[pos=0.25, above=2pt, fill=blue!3, inner sep=1.5pt]{4. SQL-агрегация} (6.0, 5.35);
+  \draw[darr] (-2.0, 4.45) -- node[above=2pt]{5. Обновление KPI / QML} (-6.0, 4.45);
 
-  \coordinate (y4) at ($(trk.south)+(0,-3.1)$);
-  \draw[ret] (y4 -| cat) -- node[above]{\texttt{category\_id}} (y4);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont\bfseries] at (-7.45, 3.25) {Контур 2: Изменение правил АПК и пересчёт истории};
 
-  \coordinate (y5) at ($(trk.south)+(0,-3.85)$);
-  \draw[msg] (y5) -- node[above]{\texttt{record\_heartbeat(...)}} (y5 -| db);
-
-  \coordinate (y6) at ($(trk.south)+(0,-4.6)$);
-  \draw[ret] (y6) -- node[above]{Qt Signal \texttt{snapshotUpdated} (QueuedConnection)} (y6 -| vm);
-
-  \coordinate (y7) at ($(vm.south)+(0,-5.35)$);
-  \draw[ret] (y7) -- node[above]{\texttt{liveChanged} / \texttt{statsChanged} $\rightarrow$ QML bindings} (y7 -| qml);
-
-  % Контур 2: пользователь добавляет правило
-  \coordinate (y8) at ($(qml.south)+(0,-7.05)$);
-  \draw[msg] (y8) -- node[above]{\texttt{rulesVM.addRule(...)} / \texttt{recategorizeHistory()}} (y8 -| vm);
-
-  \coordinate (y9) at ($(vm.south)+(0,-7.8)$);
-  \draw[msg] (y9) -- node[above]{\texttt{add\_rule()}, \texttt{recategorize\_all()}} (y9 -| db);
-
-  \coordinate (y10) at ($(vm.south)+(0,-8.55)$);
-  \draw[msg] (y10) -- node[above]{Signal \texttt{rulesUpdated} $\rightarrow$ \texttt{reload\_rules()}} (y10 -| trk);
-
-  \coordinate (y11) at ($(trk.south)+(0,-9.3)$);
-  \draw[msg] (y11) -- node[above]{\texttt{reload\_rules(db.get\_rules())}} (y11 -| cat);
+  \draw[arr] (-6.0, 2.40) -- node[above=2pt]{6. \texttt{addRule(pat, cat)}} (-2.0, 2.40);
+  \draw[arr] (-2.0, 1.50) -- node[pos=0.25, above=2pt, fill=orange!4, inner sep=1.5pt]{7. INSERT + пересчёт} (6.0, 1.50);
+  \draw[arr] (-2.0, 0.60) -- node[above=2pt]{8. \texttt{reload\_rules()}} (2.0, 0.60);
+  \draw[darr] (-2.0, -0.30) -- node[above=2pt]{9. Сигнал \texttt{rulesChanged}} (-6.0, -0.30);
 \end{tikzpicture}%
 }
-\caption{Диаграмма последовательности взаимодействия слоёв MVVM и потоков}
-\label{fig:mvvm_sequence}
+\end{singlespacing}
+\caption{Диаграмма последовательности взаимодействия слоёв MVVM в двух контурах работы}
+\label{fig:mvvm_seq}
 \end{figure}
 
 Для оптимизации нагрузки в \texttt{DashboardVM} применён двухуровневый цикл обновления: индикатор текущего окна в боковой панели обновляется на каждом тике (1~с), а агрегация графиков и модели \texttt{AppsListModel} выполняется раз в 5~с либо мгновенно при смене периода.
@@ -712,29 +802,24 @@ Linux (Wayland / Hyprland, Sway) & IPC \texttt{hyprctl activewindow -j} / \textt
   \item \textbf{Настройки и трей (\texttt{SettingsView.qml}, \texttt{Main.qml}):} настройка интервала опроса и порога AFK, мгновенное переключение тёмной и светлой тем, экспорт отчётов за выбранный период в форматы CSV (UTF-8-SIG с разделителем «\texttt{;}» для прямого открытия в Excel и LibreOffice Calc) и JSON, а также сворачивание окна в системный трей (\texttt{QSystemTrayIcon}) без остановки сбора данных.
 \end{itemize}
 
-% TODO: после снятия скриншотов положите файлы в папку images/ рядом с main.tex
-% и замените блоки \fbox на \includegraphics.
 \begin{figure}[H]
 \centering
-% \includegraphics[width=0.95\textwidth]{images/dashboard_screenshot.png}
-\fbox{\parbox{0.9\textwidth}{\centering\vspace{2.0cm}\textit{[Место для скриншота главного экрана «Дашборд» с отраслевыми категориями АПК]}\vspace{2.0cm}}}
+\includegraphics[width=0.95\textwidth]{images/dashboard_screenshot.png}
 \caption{Главный экран приложения --- аналитический дашборд}
 \label{fig:ui_dashboard}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-% \includegraphics[width=0.95\textwidth]{images/timeline_screenshot.png}
-\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.8cm}\textit{[Место для скриншота экрана «Таймлайн дня» с 24-часовой цветовой шкалой]}\vspace{1.8cm}}}
+\includegraphics[width=0.95\textwidth]{images/timeline_screenshot.png}
 \caption{Экран хронологической ленты активности за выбранный день}
 \label{fig:ui_timeline}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-% \includegraphics[width=0.95\textwidth]{images/rules_settings_screenshot.png}
-\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.8cm}\textit{[Место для скриншота экрана «Категории и правила» / «Настройки и экспорт»]}\vspace{1.8cm}}}
-\caption{Экран управления правилами классификации ПО АПК и параметрами трекинга}
+\includegraphics[width=0.95\textwidth]{images/rules_settings_screenshot.png}
+\caption{Экран управления правилами классификации и параметрами трекинга}
 \label{fig:ui_rules}
 \end{figure}
 
@@ -839,53 +924,55 @@ Linux (Wayland / Hyprland, Sway) & IPC \texttt{hyprctl activewindow -j} / \textt
 
 \begin{figure}[H]
 \centering
-\resizebox{0.94\textwidth}{!}{%
-\begin{tikzpicture}[font=\sffamily\footnotesize]
-  % Сетка и ось Y (масштаб: 1 мс = 1.25 см, максимум 3.5 мс)
-  \draw[->, thick] (0,0) -- (0,4.65) node[above] {Время, мс};
-  \draw[->, thick] (0,0) -- (12.8,0);
-
-  \foreach \y/\lbl in {0/0, 0.5/0{,}5, 1.0/1{,}0, 1.5/1{,}5, 2.0/2{,}0, 2.5/2{,}5, 3.0/3{,}0, 3.5/3{,}5} {
-    \draw[gray!30, dashed] (0, \y*1.25) -- (12.5, \y*1.25);
-    \draw (0, \y*1.25) -- (-0.12, \y*1.25) node[left] {\lbl};
+\begin{singlespacing}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\fontsize{9}{11}\selectfont,
+  winbar/.style={fill=blue!60!cyan!75, draw=blue!70!black, line width=0.5pt},
+  linbar/.style={fill=orange!75, draw=orange!70!black, line width=0.5pt}
+]
+  \foreach \x/\lbl in {0/0, 1.25/0{,}5, 2.5/1{,}0, 3.75/1{,}5, 5.0/2{,}0, 6.25/2{,}5, 7.5/3{,}0, 8.75/3{,}5} {
+    \draw[gray!30, dashed] (\x, 0.0) -- (\x, 6.1);
+    \draw[black!75] (\x, 0.0) -- (\x, -0.14);
+    \node[below=3pt, font=\sffamily\fontsize{8.5}{10}\selectfont] at (\x, -0.14) {\lbl};
   }
 
-  % Группа 1: Агрегация (1 день) — 0.790 vs 1.843
-  \fill[blue!65!cyan!80, draw=black!70] (0.95, 0) rectangle (1.70, 0.790*1.25);
-  \node[above, font=\sffamily\scriptsize] at (1.325, 0.790*1.25) {0{,}79};
-  \fill[orange!80!red!75, draw=black!70] (1.80, 0) rectangle (2.55, 1.843*1.25);
-  \node[above, font=\sffamily\scriptsize] at (2.175, 1.843*1.25) {1{,}84};
-  \node[below, align=center] at (1.75, -0.15) {Категории\\(1 день)};
+  \draw[black!85, thick] (0, 0.0) -- (9.1, 0.0);
+  \draw[black!85, thick] (0, 0.0) -- (0, 6.1);
+  \node[font=\sffamily\fontsize{9}{11}\selectfont\bfseries] at (4.5, -0.95) {Среднее время выполнения запроса (50 прогонов), мс};
 
-  % Группа 2: Топ-10 (7 дней) — 0.655 vs 1.507
-  \fill[blue!65!cyan!80, draw=black!70] (3.95, 0) rectangle (4.70, 0.655*1.25);
-  \node[above, font=\sffamily\scriptsize] at (4.325, 0.655*1.25) {0{,}66};
-  \fill[orange!80!red!75, draw=black!70] (4.80, 0) rectangle (5.55, 1.507*1.25);
-  \node[above, font=\sffamily\scriptsize] at (5.175, 1.507*1.25) {1{,}51};
-  \node[below, align=center] at (4.75, -0.15) {Топ-10 ПО\\(7 дней)};
+  \fill[winbar] (0.2, 6.45) rectangle (0.65, 6.75);
+  \node[anchor=west] at (0.75, 6.60) {Windows 11 (Ryzen 5 5600X)};
+  \fill[linbar] (5.1, 6.45) rectangle (5.55, 6.75);
+  \node[anchor=west] at (5.65, 6.60) {Arch Linux (Ryzen 5 5500U)};
 
-  % Группа 3: Сводка (30 дней) — 1.360 vs 3.115
-  \fill[blue!65!cyan!80, draw=black!70] (6.95, 0) rectangle (7.70, 1.360*1.25);
-  \node[above, font=\sffamily\scriptsize] at (7.325, 1.360*1.25) {1{,}36};
-  \fill[orange!80!red!75, draw=black!70] (7.80, 0) rectangle (8.55, 3.115*1.25);
-  \node[above, font=\sffamily\scriptsize] at (8.175, 3.115*1.25) {3{,}12};
-  \node[below, align=center] at (7.75, -0.15) {Сводка\\(30 дней)};
+  \node[anchor=east, align=right] at (-0.25, 5.3) {Агрегация по категориям\\(1 день)};
+  \fill[winbar] (0, 5.34) rectangle (1.975, 5.74);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont] at (2.08, 5.54) {0,79 мс};
+  \fill[linbar] (0, 4.86) rectangle (4.608, 5.26);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont] at (4.71, 5.06) {1,84 мс};
 
-  % Группа 4: Таймлайн (1 день) — 0.473 vs 1.022
-  \fill[blue!65!cyan!80, draw=black!70] (9.95, 0) rectangle (10.70, 0.473*1.25);
-  \node[above, font=\sffamily\scriptsize] at (10.325, 0.473*1.25) {0{,}47};
-  \fill[orange!80!red!75, draw=black!70] (10.80, 0) rectangle (11.55, 1.022*1.25);
-  \node[above, font=\sffamily\scriptsize] at (11.175, 1.022*1.25) {1{,}02};
-  \node[below, align=center] at (10.75, -0.15) {Таймлайн\\(1 день)};
+  \node[anchor=east, align=right] at (-0.25, 3.8) {Топ-10 приложений\\(7 дней)};
+  \fill[winbar] (0, 3.84) rectangle (1.638, 4.24);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont] at (1.74, 4.04) {0,66 мс};
+  \fill[linbar] (0, 3.36) rectangle (3.768, 3.76);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont] at (3.87, 3.56) {1,51 мс};
 
-  % Легенда
-  \fill[blue!65!cyan!80, draw=black!70] (0.95, 4.15) rectangle (1.35, 4.42);
-  \node[right] at (1.42, 4.285) {Windows 11 (Ryzen 5 5600X)};
-  \fill[orange!80!red!75, draw=black!70] (6.25, 4.15) rectangle (6.65, 4.42);
-  \node[right] at (6.72, 4.285) {Arch Linux / Wayland (Ryzen 5 5500U)};
+  \node[anchor=east, align=right] at (-0.25, 2.3) {Сводка по категориям\\(30 дней)};
+  \fill[winbar] (0, 2.34) rectangle (3.400, 2.74);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont] at (3.50, 2.54) {1,36 мс};
+  \fill[linbar] (0, 1.86) rectangle (7.788, 2.26);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont] at (7.89, 2.06) {3,12 мс};
+
+  \node[anchor=east, align=right] at (-0.25, 0.8) {Выборка ленты таймлайна\\(1 день)};
+  \fill[winbar] (0, 0.84) rectangle (1.183, 1.24);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont] at (1.28, 1.04) {0,47 мс};
+  \fill[linbar] (0, 0.36) rectangle (2.555, 0.76);
+  \node[anchor=west, font=\sffamily\fontsize{8.5}{10}\selectfont] at (2.66, 0.56) {1,02 мс};
 \end{tikzpicture}%
 }
-\caption{Сравнение среднего времени выполнения аналитических SQL-запросов (50 прогонов)}
+\end{singlespacing}
+\caption{Сравнение среднего времени выполнения аналитических SQL-запросов на Windows~11 и Arch~Linux}
 \label{fig:sql_bench_chart}
 \end{figure}
 
